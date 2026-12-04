@@ -25,6 +25,7 @@ from sdcm.sct_config.types import (
     Boolean,
     DictOrStr,
     IntOrList,
+    OptionalPositiveInt,
     SctField,
     String,
     StringOrList,
@@ -236,6 +237,9 @@ class CommonConfigMixin(BaseModel):
     )
     n_loaders: IntOrList = SctField(
         description="Number list of loader nodes in multiple data centers",
+    )
+    network_mtu: OptionalPositiveInt = SctField(
+        description="Set this MTU on the ethernet interfaces of DB and loader nodes, overriding the cloud's default.",
     )
     n_monitor_nodes: IntOrList = SctField(
         description="Number list of monitor nodes in multiple data centers",

@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import copy
 import ipaddress
@@ -4555,6 +4556,23 @@ class BaseNode(AutoSshContainerMixin):
         if self.distro.uses_systemd and (self.distro.is_ubuntu or self.distro.is_debian):
             self.remoter.sudo(shell_script_cmd(disable_daily_apt_triggers(), quote="'"))
 
+    def set_network_mtu(self, mtu: int):
+        """Set the MTU of every ethernet interface and keep a DHCP lease renewal from restoring the cloud's value."""
+        script = dedent(f"""\
+            for dev in $(ip -o link show | grep ether | awk -F': ' '{{print $2}}'); do
+                ip link set dev "$dev" mtu {mtu}
+            done
+            for f in /run/systemd/network/*.network; do
+                [ -e "$f" ] || continue
+                mkdir -p "$f.d"
+                printf '[Link]\\nMTUBytes={mtu}\\n\\n[DHCPv4]\\nUseMTU=false\\n' > "$f.d/99-sct-mtu.conf"
+            done
+            networkctl reload || true
+            ip -o link show | grep ether
+        """)
+        encoded = base64.b64encode(script.encode()).decode()
+        self.remoter.run(f"echo {encoded} | base64 -d | sudo bash -xe", verbose=True)
+
     def get_nic_devices(self) -> List:
         """Returns list of ethernet network interfaces"""
         if self.scylla_network_configuration:
@@ -7167,6 +7185,8 @@ class BaseScyllaCluster:
             return
 
         node.disable_daily_triggered_services()
+        if network_mtu := self.params.get("network_mtu"):
+            node.set_network_mtu(network_mtu)
 
         nic_devname = node.get_nic_devices()[0]
         if install_scylla:
@@ -7854,6 +7874,8 @@ class BaseLoaderSet:
             node.install_epel()
 
         node.disable_daily_triggered_services()
+        if network_mtu := self.params.get("network_mtu"):
+            node.set_network_mtu(network_mtu)
         # update repo cache and system after system is up
         node.update_repo_cache()
 
