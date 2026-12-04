@@ -14,6 +14,7 @@
 """VM instance management provider for GCE provisioning."""
 
 import logging
+import os
 import time
 from datetime import datetime, timezone
 from typing import Dict, List, NoReturn, Optional
@@ -608,6 +609,10 @@ class VirtualMachineProvider:
         instance.metadata = compute_v1.Metadata()
         for k, v in metadata.items():
             instance.metadata.items.append({"key": k, "value": str(v)})
+
+        # The provisioner has no access to the SCT config; the value arrives in the environment like every SCT_ option.
+        if (min_cpu_platform := os.environ.get("SCT_GCE_MIN_CPU_PLATFORM")) and definition.type.startswith("n2-"):
+            instance.min_cpu_platform = min_cpu_platform
 
         # Scheduling
         instance.scheduling = build_scheduling(definition.type, pricing_model)

@@ -56,6 +56,9 @@ class GceConfigMixin(BaseModel):
     gce_instance_type_db: String = SctField(
         description="Instance type for database nodes in Google Compute Engine",
     )
+    gce_min_cpu_platform: String = SctField(
+        description="Minimum CPU platform for n2 instances, e.g. 'Intel Ice Lake'. Without it GCE may place n2 VMs on Cascade Lake.",
+    )
     gce_instance_type_db_oracle: String = SctField(
         description="Instance type for the oracle (2nd ref cluster) DB nodes in Google Compute Engine",
     )
