@@ -237,6 +237,9 @@ class CommonConfigMixin(BaseModel):
     n_loaders: IntOrList = SctField(
         description="Number list of loader nodes in multiple data centers",
     )
+    cpu_benchmark: Boolean = SctField(
+        description="Run 'scylla perf-simple-query' (read and write, one shard) on every DB node before the workload and log its summary.",
+    )
     n_monitor_nodes: IntOrList = SctField(
         description="Number list of monitor nodes in multiple data centers",
     )

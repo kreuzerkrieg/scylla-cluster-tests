@@ -289,6 +289,8 @@ class PerformanceRegressionPredefinedStepsTest(PerformanceRegressionTest):
         stress_num = 1  # TODO: fix it to support multiple stress cmds per loader node (useful for latte)
         num_loaders = len(self.loaders.nodes)
         self.run_fstrim_on_all_db_nodes()
+        if self.params.get("cpu_benchmark"):
+            self.run_cpu_benchmark_on_db_nodes()
         if self.params.get("pre_create_keyspace"):
             self._pre_create_keyspace()
         # run a write workload as a preparation
@@ -308,6 +310,28 @@ class PerformanceRegressionPredefinedStepsTest(PerformanceRegressionTest):
         self.run_gradual_increase_load(
             workload=workload, stress_num=stress_num, num_loaders=num_loaders, test_name=test_name
         )
+
+    def run_cpu_benchmark_on_db_nodes(self):
+        # One shard on the last CPU, away from the IRQ CPUs perftune picks; the server is idle at this point.
+        for node in self.db_cluster.nodes:
+            cpu = int(node.remoter.run("nproc").stdout.strip()) - 1
+            for mode in ("", "--write"):
+                result = node.remoter.sudo(
+                    f"scylla perf-simple-query --smp 1 --cpuset {cpu} -m 1G --duration 30 {mode} --default-log-level error",
+                    ignore_status=True,
+                    timeout=300,
+                )
+                lines = [line.strip() for line in result.stdout.splitlines()]
+                per_second = [line for line in lines if " tps (" in line]
+                summary = [line for line in lines if line.startswith(("throughput:", "instructions_per_op:", "cpu_cycles_per_op:", "median="))]
+                summary += per_second[-1:]
+                self.log.info(
+                    "cpu_benchmark %s mode=%s rc=%s: %s",
+                    node.name,
+                    mode or "read",
+                    result.exit_status,
+                    " | ".join(summary) or result.stdout[-2000:],
+                )
 
     def run_post_prepare_cql(self, workload):
         if post_prepare_cql_cmds := self.params.get("post_prepare_cql_cmds"):
