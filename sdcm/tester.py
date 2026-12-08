@@ -1357,6 +1357,9 @@ class ClusterTester(unittest.TestCase):
         if self.params.get("cluster_backend") == "oci" and object_storage_endpoints(self.params):
             self.test_config.set_backup_oci_credentials()
 
+        if self.params.get("cluster_backend") == "gce" and self.params.get("gce_object_storage_s3_hmac"):
+            self.test_config.create_gcs_hmac_credentials()
+
         self.test_config.BACKTRACE_DECODING = self.params.get("backtrace_decoding")
         if self.test_config.BACKTRACE_DECODING:
             self.test_config.set_decoding_queue()
@@ -4483,6 +4486,8 @@ class ClusterTester(unittest.TestCase):
         if not self.test_config.KEEP_ALIVE_DB_NODES:
             with silence(parent=self, name="Cleaning up SSL config directory"):
                 cleanup_ssl_config()
+            with silence(parent=self, name="Deleting the GCS HMAC key"):
+                self.test_config.delete_gcs_hmac_credentials()
 
         self.log.info(f"Test ID: {self.test_config.test_id()}")
 

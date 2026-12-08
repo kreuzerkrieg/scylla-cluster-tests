@@ -59,6 +59,9 @@ class GceConfigMixin(BaseModel):
     gce_min_cpu_platform: String = SctField(
         description="Minimum CPU platform for n2 instances, e.g. 'Intel Ice Lake'. Without it GCE may place n2 VMs on Cascade Lake.",
     )
+    gce_object_storage_s3_hmac: Boolean = SctField(
+        description="Create a temporary HMAC key for the GCE service account and give it to Scylla as AWS credentials, so a keyspace with S3 storage can use the GCS XML API (storage.googleapis.com). The key is deleted at teardown.",
+    )
     gce_instance_type_db_oracle: String = SctField(
         description="Instance type for the oracle (2nd ref cluster) DB nodes in Google Compute Engine",
     )

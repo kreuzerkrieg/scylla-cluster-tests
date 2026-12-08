@@ -1,0 +1,21 @@
+# SCYLLADB-5941 experiment: Scylla's S3 client against the GCS XML API on the same GCE nodes as the GCS runs.
+# Use instead of object_storage_gcs.yaml and perf-regression-predefined-throughput-steps-gcs.yaml.
+# Needs a Scylla build whose S3 client sends Content-Length on body-less requests and skips UploadPartCopy.
+pre_create_keyspace: [
+  "CREATE KEYSPACE IF NOT EXISTS keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'replication_factor': '3'} AND storage = {'type': 'S3', 'bucket': 'manager-backup-tests-sct-project-1-us-east1', 'endpoint': 'https://storage.googleapis.com:443'};",
+]
+
+gce_object_storage_s3_hmac: true
+
+append_scylla_yaml:
+  auto_snapshot: false
+  object_storage_connections_per_shard: 512  # as in the AWS S3 config
+  object_storage_endpoints:
+    - name: https://storage.googleapis.com:443
+      aws_region: auto
+
+gce_instance_type_db: 'n2-highmem-8'
+gce_root_disk_type_db: 'pd-ssd'
+gce_n_local_ssd_disk_db: 4
+gce_instance_type_loader: 'c3-highcpu-8'
+gce_root_disk_type_loader: 'pd-ssd'

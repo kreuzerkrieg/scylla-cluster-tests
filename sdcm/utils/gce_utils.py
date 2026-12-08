@@ -174,6 +174,32 @@ def get_gce_service_accounts() -> list[dict] | None:
         return None
 
 
+def create_gcs_hmac_key() -> dict:
+    """Create an HMAC key for the first GCE instance service account; returns access_id and secret."""
+    from google.cloud import storage
+
+    info = KeyStore().get_gcp_credentials()
+    credentials = service_account.Credentials.from_service_account_info(info)
+    client = storage.Client(project=info["project_id"], credentials=credentials)
+    service_account_email = get_gce_service_accounts()[0]["email"]
+    metadata, secret = client.create_hmac_key(service_account_email=service_account_email)
+    LOGGER.info("Created GCS HMAC key %s for %s", metadata.access_id, service_account_email)
+    return {"access_id": metadata.access_id, "secret": secret}
+
+
+def delete_gcs_hmac_key(access_id: str) -> None:
+    from google.cloud import storage
+
+    info = KeyStore().get_gcp_credentials()
+    credentials = service_account.Credentials.from_service_account_info(info)
+    client = storage.Client(project=info["project_id"], credentials=credentials)
+    metadata = client.get_hmac_key_metadata(access_id)
+    metadata.state = "INACTIVE"
+    metadata.update()
+    metadata.delete()
+    LOGGER.info("Deleted GCS HMAC key %s", access_id)
+
+
 def get_gce_compute_images_client() -> tuple[compute_v1.ImagesClient, dict]:
     info = KeyStore().get_gcp_credentials()
     credentials = service_account.Credentials.from_service_account_info(info)

@@ -81,6 +81,7 @@ class TestConfig(metaclass=Singleton):
 
     backup_azure_blob_credentials = {}
     backup_oci_credentials = {}
+    gcs_hmac_credentials = {}
 
     @classmethod
     def test_id(cls):
@@ -280,6 +281,21 @@ class TestConfig(metaclass=Singleton):
     @classmethod
     def set_backup_oci_credentials(cls) -> None:
         cls.backup_oci_credentials = KeyStore().get_backup_oci_credentials()
+
+    @classmethod
+    def create_gcs_hmac_credentials(cls) -> None:
+        """Create an HMAC key for the GCE instances' service account, for Scylla's S3 client against GCS."""
+        from sdcm.utils.gce_utils import create_gcs_hmac_key
+
+        cls.gcs_hmac_credentials = create_gcs_hmac_key()
+
+    @classmethod
+    def delete_gcs_hmac_credentials(cls) -> None:
+        from sdcm.utils.gce_utils import delete_gcs_hmac_key
+
+        if cls.gcs_hmac_credentials:
+            delete_gcs_hmac_key(cls.gcs_hmac_credentials["access_id"])
+            cls.gcs_hmac_credentials = {}
 
     @classmethod
     def reuse_cluster(cls, val=False):

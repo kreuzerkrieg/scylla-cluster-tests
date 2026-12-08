@@ -32,6 +32,7 @@ from sdcm.provision.gce.utils import normalize_instance_name
 from sdcm.provision.helpers.cloud_init import wait_cloud_init_completes
 from sdcm.provision.network_configuration import NetworkInterface, network_interfaces_count, ssh_connection_ip_type
 from sdcm.provision.provisioner import PricingModel, ProvisionError, ZoneResourcesExhaustedError
+from sdcm.remote.remote_file import install_secret_file
 from sdcm.sct_events import Severity
 from sdcm.sct_events.gce_events import GceInstanceEvent
 from sdcm.sct_provision import region_definition_builder
@@ -198,6 +199,16 @@ class GCENode(cluster.BaseNode):
             host=self.external_address,
             logdir=self.logdir,
         )
+
+    def fix_scylla_server_systemd_config(self):
+        """Give Scylla the GCS HMAC key as AWS credentials, for keyspaces with S3 storage on storage.googleapis.com."""
+        super().fix_scylla_server_systemd_config()
+        if not (hmac := self.test_config.gcs_hmac_credentials):
+            return
+        self.log.debug("Setting GCS HMAC credentials in scylla-server systemd unit")
+        dropin = f"[Service]\nEnvironment=AWS_ACCESS_KEY_ID={hmac['access_id']}\nEnvironment=AWS_SECRET_ACCESS_KEY={hmac['secret']}\n"
+        install_secret_file(self.remoter, dropin, "/etc/systemd/system/scylla-server.service.d/gcs-hmac-creds.conf")
+        self.remoter.sudo("systemctl daemon-reload")
 
     def wait_for_cloud_init(self):
         self.remoter.is_up(timeout=300)
