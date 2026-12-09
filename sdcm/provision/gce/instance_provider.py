@@ -613,6 +613,9 @@ class VirtualMachineProvider:
         # The provisioner has no access to the SCT config; the value arrives in the environment like every SCT_ option.
         if (min_cpu_platform := os.environ.get("SCT_GCE_MIN_CPU_PLATFORM")) and definition.type.startswith("n2-"):
             instance.min_cpu_platform = min_cpu_platform
+        if (nic_type := os.environ.get("SCT_GCE_DB_NIC_TYPE")) and definition.tags.get("NodeType") == "scylla-db":
+            for interface in instance.network_interfaces:
+                interface.nic_type = nic_type
 
         # Scheduling
         instance.scheduling = build_scheduling(definition.type, pricing_model)
